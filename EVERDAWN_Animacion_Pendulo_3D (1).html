@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Everdawn - Modelos de Péndulo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #ffd700, #ff6b6b, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .models-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .models-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .model-box {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .model-title {
+            text-align: center;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255,255,255,0.2);
+        }
+        
+        .model-title.vertical {
+            color: #4ecdc4;
+        }
+        
+        .model-title.horizontal {
+            color: #ff6b6b;
+        }
+        
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 10px;
+            background: radial-gradient(ellipse at center, #1a1a3e 0%, #0d0d1a 100%);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        button.play {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            color: #fff;
+        }
+        
+        button.pause {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: #fff;
+        }
+        
+        button.reset {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+        
+        .info-panel {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            font-size: 0.95em;
+        }
+        
+        .info-panel h4 {
+            margin-bottom: 10px;
+            color: #ffd700;
+        }
+        
+        .season-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+        }
+        
+        .season-item {
+            text-align: center;
+            flex: 1;
+        }
+        
+        .season-item .label {
+            font-size: 0.8em;
+            color: #888;
+        }
+        
+        .season-item .value {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        
+        .season-item .value.hot {
+            color: #ff6b6b;
+        }
+        
+        .season-item .value.cold {
+            color: #4ecdc4;
+        }
+        
+        .season-item .value.mild {
+            color: #ffd700;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+        
+        .legend-color.liora {
+            background: radial-gradient(circle, #ffd700, #ff8c00);
+            box-shadow: 0 0 15px #ffd700;
+        }
+        
+        .legend-color.nocto {
+            background: radial-gradient(circle, #4a0080, #1a0030);
+            box-shadow: 0 0 15px #4a0080;
+        }
+        
+        .legend-color.everdawn {
+            background: radial-gradient(circle, #4ecdc4, #2e8b57);
+            box-shadow: 0 0 10px #4ecdc4;
+        }
+        
+        .comparison-note {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255,215,0,0.1);
+            border: 1px solid rgba(255,215,0,0.3);
+            border-radius: 15px;
+        }
+        
+        .comparison-note h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .comparison-col h4 {
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .comparison-col.vertical h4 {
+            color: #4ecdc4;
+        }
+        
+        .comparison-col.horizontal h4 {
+            color: #ff6b6b;
+        }
+        
+        .comparison-col ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .comparison-col li {
+            padding: 5px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .comparison-col li::before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #888;
+        }
+        
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        
+        .speed-control label {
+            font-size: 0.9em;
+            color: #aaa;
+        }
+        
+        .speed-control input[type="range"] {
+            width: 120px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ EVERDAWN - Mecánica Celestial ⚡</h1>
+        <p class="subtitle">Comparativa de los modelos de péndulo: Elipse Vertical vs. Elipse Horizontal</p>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color liora"></div>
+                <span>Vórtice de Liora (Luz/Calor)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color everdawn"></div>
+                <span>Everdawn (Planeta)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color nocto"></div>
+                <span>Vórtice de Nocto (Oscuridad/Frío)</span>
+            </div>
+        </div>
+        
+        <div class="models-container">
+            <!-- Modelo Vertical -->
+            <div class="model-box">
+                <h2 class="model-title vertical">🔵 ELIPSE VERTICAL</h2>
+                <canvas id="canvasVertical" width="500" height="400"></canvas>
+                <div class="controls">
+                    <button class="play" onclick="toggleAnimation('vertical')">▶ Play</button>
+                    <button class="reset" onclick="resetAnimation('vertical')">↺ Reset</button>
+                </div>
+                <div class="speed-control">
+                    <label>Velocidad:</label>
+                    <input type="range" id="speedVertical" min="0.5" max="3" step="0.1" value="1" onchange="updateSpeed('vertical')">
+                </div>
+                <div class="info-panel">
+                    <h4>📊 Estado Actual</h4>
+                    <p id="infoVertical">El planeta oscila Este-Oeste + Norte-Sur. El ángulo de la luz cambia.</p>
+                    <div class="season-indicator">
+                        <div class="season-item">
+                            <div class="label">Norte (Clifdrake)</div>
+                            <div class="value" id="northVertical">--</div>
+                        </div>
+                        <div class="season-item">
+                            <div class="label">Centro (Albor)</div>
+                            <div class="value" id="centerVertical">--</div>
+                        </div>
+                        <div class="season-item">
+                            <div class="label">Sur (Durmash)</div>
+                            <div class="value" id="southVertical">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Modelo Horizontal -->
+            <div class="model-box">
+                <h2 class="model-title horizontal">🔴 ELIPSE HORIZONTAL</h2>
+                <canvas id="canvasHorizontal" width="500" height="400"></canvas>
+                <div class="controls">
+                    <button class="play" onclick="toggleAnimation('horizontal')">▶ Play</button>
+                    <button class="reset" onclick="resetAnimation('horizontal')">↺ Reset</button>
+                </div>
+                <div class="speed-control">
+                    <label>Velocidad:</label>
+                    <input type="range" id="speedHorizontal" min="0.5" max="3" step="0.1" value="1" onchange="updateSpeed('horizontal')">
+                </div>
+                <div class="info-panel">
+                    <h4>📊 Estado Actual</h4>
+                    <p id="infoHorizontal">El planeta se inclina, acercando norte o sur a Liora. Estaciones opuestas.</p>
+                    <div class="season-indicator">
+                        <div class="season-item">
+                            <div class="label">Norte (Clifdrake)</div>
+                            <div class="value" id="northHorizontal">--</div>
+                        </div>
+                        <div class="season-item">
+                            <div class="label">Centro (Albor)</div>
+                            <div class="value" id="centerHorizontal">--</div>
+                        </div>
+                        <div class="season-item">
+                            <div class="label">Sur (Durmash)</div>
+                            <div class="value" id="southHorizontal">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="comparison-note">
+            <h3>🔍 Diferencia Clave</h3>
+            <div class="comparison-grid">
+                <div class="comparison-col vertical">
+                    <h4>Elipse Vertical</h4>
+                    <ul>
+                        <li>Norte y Sur tienen la MISMA estación</li>
+                        <li>Solo varía la intensidad</li>
+                        <li>Similar a las estaciones terrestres</li>
+                        <li>Comercio estable todo el año</li>
+                    </ul>
+                </div>
+                <div class="comparison-col horizontal">
+                    <h4>Elipse Horizontal</h4>
+                    <ul>
+                        <li>Norte y Sur tienen estaciones OPUESTAS</li>
+                        <li>Cuando uno tiene verano, otro tiene invierno</li>
+                        <li>Más alienígena y único</li>
+                        <li>Comercio vital entre hemisferios</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de animaciones
+        const animations = {
+            vertical: {
+                canvas: null,
+                ctx: null,
+                angle: 0,
+                playing: false,
+                speed: 1,
+                animationId: null
+            },
+            horizontal: {
+                canvas: null,
+                ctx: null,
+                angle: 0,
+                playing: false,
+                speed: 1,
+                animationId: null
+            }
+        };
+
+        // Inicializar canvases
+        function init() {
+            animations.vertical.canvas = document.getElementById('canvasVertical');
+            animations.vertical.ctx = animations.vertical.canvas.getContext('2d');
+            
+            animations.horizontal.canvas = document.getElementById('canvasHorizontal');
+            animations.horizontal.ctx = animations.horizontal.canvas.getContext('2d');
+            
+            drawVertical();
+            drawHorizontal();
+        }
+
+        // Dibujar Vórtice de Liora
+        function drawLiora(ctx, x, y, size) {
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, size);
+            gradient.addColorStop(0, '#ffffff');
+            gradient.addColorStop(0.3, '#ffd700');
+            gradient.addColorStop(0.6, '#ff8c00');
+            gradient.addColorStop(1, 'rgba(255,140,0,0)');
+            
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // Rayos
+            ctx.strokeStyle = 'rgba(255,215,0,0.5)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 12; i++) {
+                const rayAngle = (i / 12) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(x + Math.cos(rayAngle) * size * 0.8, y + Math.sin(rayAngle) * size * 0.8);
+                ctx.lineTo(x + Math.cos(rayAngle) * size * 1.5, y + Math.sin(rayAngle) * size * 1.5);
+                ctx.stroke();
+            }
+            
+            // Etiqueta
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 14px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText('LIORA', x, y + size + 25);
+        }
+
+        // Dibujar Vórtice de Nocto
+        function drawNocto(ctx, x, y, size) {
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, size);
+            gradient.addColorStop(0, '#2d1b4e');
+            gradient.addColorStop(0.5, '#1a0a30');
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // Borde púrpura
+            ctx.strokeStyle = '#4a0080';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // Efecto de absorción
+            ctx.strokeStyle = 'rgba(74,0,128,0.3)';
+            for (let i = 1; i <= 3; i++) {
+                ctx.beginPath();
+                ctx.arc(x, y, size + i * 10, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // Etiqueta
+            ctx.fillStyle = '#9966cc';
+            ctx.font = 'bold 14px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText('NOCTO', x, y + size + 25);
+        }
+
+        // Dibujar Everdawn (planeta)
+        function drawEverdawn(ctx, x, y, size, tilt = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(tilt);
+            
+            // Planeta
+            const gradient = ctx.createRadialGradient(0, -size*0.2, 0, 0, 0, size);
+            gradient.addColorStop(0, '#5dade2');
+            gradient.addColorStop(0.5, '#2e8b57');
+            gradient.addColorStop(1, '#1a5030');
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, size, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // Borde brillante
+            ctx.strokeStyle = '#4ecdc4';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // Marcador del norte
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(0, -size + 5, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Texto "N"
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText('N', 0, -size + 20);
+            
+            // Marcador del sur
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(0, size - 5, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Texto "S"
+            ctx.fillStyle = '#ff6b6b';
+            ctx.fillText('S', 0, size - 10);
+            
+            // Línea ecuatorial de Eruspia
+            ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(-size, 0);
+            ctx.lineTo(size, 0);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            ctx.restore();
+            
+            // Etiqueta
+            ctx.fillStyle = '#4ecdc4';
+            ctx.font = 'bold 12px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText('EVERDAWN', x, y + size + 20);
+        }
+
+        // Dibujar trayectoria de la elipse
+        function drawOrbitPath(ctx, centerX, centerY, radiusX, radiusY, rotation = 0) {
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(rotation);
+            
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            ctx.restore();
+        }
+
+        // Dibujar rayos de luz de Liora al planeta
+        function drawLightRays(ctx, lioraX, lioraY, planetX, planetY, intensity) {
+            const numRays = 5;
+            ctx.strokeStyle = `rgba(255,215,0,${0.1 + intensity * 0.2})`;
+            ctx.lineWidth = 1;
+            
+            for (let i = -2; i <= 2; i++) {
+                ctx.beginPath();
+                ctx.moveTo(lioraX + 30, lioraY + i * 10);
+                ctx.lineTo(planetX - 25, planetY + i * 8);
+                ctx.stroke();
+            }
+        }
+
+        // Modelo Vertical
+        function drawVertical() {
+            const ctx = animations.vertical.ctx;
+            const canvas = animations.vertical.canvas;
+            const angle = animations.vertical.angle;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const orbitRadiusX = 140;
+            const orbitRadiusY = 60; // Elipse vertical tiene más movimiento en Y
+            
+            // Posiciones de los vórtices
+            const lioraX = 60;
+            const lioraY = centerY;
+            const noctoX = canvas.width - 60;
+            const noctoY = centerY;
+            
+            // Posición del planeta en la elipse vertical
+            const planetX = centerX + Math.cos(angle) * orbitRadiusX;
+            const planetY = centerY + Math.sin(angle) * orbitRadiusY;
+            
+            // Dibujar trayectoria
+            drawOrbitPath(ctx, centerX, centerY, orbitRadiusX, orbitRadiusY);
+            
+            // Indicadores de posición
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.font = '11px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText('↑ Norte', centerX, centerY - orbitRadiusY - 15);
+            ctx.fillText('↓ Sur', centerX, centerY + orbitRadiusY + 25);
+            
+            // Calcular intensidad de luz (más cerca de Liora = más luz)
+            const distToLiora = Math.sqrt(Math.pow(planetX - lioraX, 2) + Math.pow(planetY - lioraY, 2));
+            const maxDist = Math.sqrt(Math.pow(canvas.width - 120, 2));
+            const lightIntensity = 1 - (distToLiora / maxDist);
+            
+            // Rayos de luz
+            drawLightRays(ctx, lioraX, lioraY, planetX, planetY, lightIntensity);
+            
+            // Dibujar vórtices
+            drawLiora(ctx, lioraX, lioraY, 35);
+            drawNocto(ctx, noctoX, noctoY, 35);
+            
+            // Dibujar planeta (sin inclinación en modelo vertical)
+            drawEverdawn(ctx, planetX, planetY, 25);
+            
+            // Actualizar información
+            updateInfoVertical(angle, planetY, centerY, lightIntensity);
+        }
+
+        // Modelo Horizontal
+        function drawHorizontal() {
+            const ctx = animations.horizontal.ctx;
+            const canvas = animations.horizontal.canvas;
+            const angle = animations.horizontal.angle;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const orbitRadiusX = 140;
+            const orbitRadiusY = 30; // Elipse horizontal tiene menos movimiento en Y (vista desde arriba)
+            
+            // Posiciones de los vórtices
+            const lioraX = 60;
+            const lioraY = centerY;
+            const noctoX = canvas.width - 60;
+            const noctoY = centerY;
+            
+            // Posición del planeta en la elipse
+            const planetX = centerX + Math.cos(angle) * orbitRadiusX;
+            const planetY = centerY + Math.sin(angle) * orbitRadiusY;
+            
+            // Calcular inclinación del planeta (el norte o sur se acerca a Liora)
+            const tilt = Math.sin(angle) * 0.4; // Inclinación basada en posición
+            
+            // Dibujar trayectoria
+            drawOrbitPath(ctx, centerX, centerY, orbitRadiusX, orbitRadiusY);
+            
+            // Indicador de vista
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.font = '11px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText('Vista desde arriba (polo)', centerX, 30);
+            
+            // Flecha indicando inclinación
+            if (Math.abs(tilt) > 0.1) {
+                ctx.fillStyle = tilt > 0 ? '#ff6b6b' : '#4ecdc4';
+                const arrowText = tilt > 0 ? '↙ Sur hacia Liora' : '↖ Norte hacia Liora';
+                ctx.fillText(arrowText, centerX, canvas.height - 20);
+            }
+            
+            // Calcular intensidad de luz
+            const distToLiora = Math.sqrt(Math.pow(planetX - lioraX, 2) + Math.pow(planetY - lioraY, 2));
+            const maxDist = Math.sqrt(Math.pow(canvas.width - 120, 2));
+            const lightIntensity = 1 - (distToLiora / maxDist);
+            
+            // Rayos de luz
+            drawLightRays(ctx, lioraX, lioraY, planetX, planetY, lightIntensity);
+            
+            // Dibujar vórtices
+            drawLiora(ctx, lioraX, lioraY, 35);
+            drawNocto(ctx, noctoX, noctoY, 35);
+            
+            // Dibujar planeta CON inclinación
+            drawEverdawn(ctx, planetX, planetY, 25, tilt);
+            
+            // Línea de inclinación visual
+            if (Math.abs(tilt) > 0.05) {
+                ctx.save();
+                ctx.translate(planetX, planetY);
+                ctx.rotate(tilt);
+                ctx.strokeStyle = tilt > 0 ? 'rgba(255,107,107,0.5)' : 'rgba(78,205,196,0.5)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(0, -40);
+                ctx.lineTo(0, 40);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+            }
+            
+            // Actualizar información
+            updateInfoHorizontal(angle, tilt, lightIntensity);
+        }
+
+        // Actualizar información del modelo vertical
+        function updateInfoVertical(angle, planetY, centerY, lightIntensity) {
+            const normalizedAngle = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const northOffset = (centerY - planetY) / 60; // -1 a 1
+            
+            let phase = '';
+            let northSeason, centerSeason, southSeason;
+            
+            // Determinar fase basada en posición
+            if (normalizedAngle < Math.PI * 0.5) {
+                phase = 'Hacia Verano del Norte';
+            } else if (normalizedAngle < Math.PI) {
+                phase = 'Hacia Invierno (cerca de Nocto)';
+            } else if (normalizedAngle < Math.PI * 1.5) {
+                phase = 'Hacia Verano del Sur';
+            } else {
+                phase = 'Hacia Verano (cerca de Liora)';
+            }
+            
+            // En vertical: misma estación, diferente intensidad
+            if (lightIntensity > 0.6) {
+                // Cerca de Liora
+                if (northOffset > 0.3) {
+                    northSeason = { text: '☀ Verano', class: 'hot' };
+                    centerSeason = { text: '☀ Verano', class: 'hot' };
+                    southSeason = { text: '🌤 Verano suave', class: 'mild' };
+                } else if (northOffset < -0.3) {
+                    northSeason = { text: '🌤 Verano suave', class: 'mild' };
+                    centerSeason = { text: '☀ Verano', class: 'hot' };
+                    southSeason = { text: '☀ Verano', class: 'hot' };
+                } else {
+                    northSeason = { text: '☀ Verano', class: 'hot' };
+                    centerSeason = { text: '☀ Verano', class: 'hot' };
+                    southSeason = { text: '☀ Verano', class: 'hot' };
+                }
+            } else {
+                // Cerca de Nocto
+                if (northOffset > 0.3) {
+                    northSeason = { text: '❄ Invierno', class: 'cold' };
+                    centerSeason = { text: '🌙 Invierno', class: 'cold' };
+                    southSeason = { text: '🌤 Otoño', class: 'mild' };
+                } else if (northOffset < -0.3) {
+                    northSeason = { text: '🌤 Otoño', class: 'mild' };
+                    centerSeason = { text: '🌙 Invierno', class: 'cold' };
+                    southSeason = { text: '❄ Invierno', class: 'cold' };
+                } else {
+                    northSeason = { text: '❄ Invierno', class: 'cold' };
+                    centerSeason = { text: '❄ Invierno', class: 'cold' };
+                    southSeason = { text: '❄ Invierno', class: 'cold' };
+                }
+            }
+            
+            document.getElementById('infoVertical').textContent = `Fase: ${phase} | Norte y Sur tienen MISMA estación`;
+            
+            const northEl = document.getElementById('northVertical');
+            const centerEl = document.getElementById('centerVertical');
+            const southEl = document.getElementById('southVertical');
+            
+            northEl.textContent = northSeason.text;
+            northEl.className = 'value ' + northSeason.class;
+            centerEl.textContent = centerSeason.text;
+            centerEl.className = 'value ' + centerSeason.class;
+            southEl.textContent = southSeason.text;
+            southEl.className = 'value ' + southSeason.class;
+        }
+
+        // Actualizar información del modelo horizontal
+        function updateInfoHorizontal(angle, tilt, lightIntensity) {
+            let northSeason, centerSeason, southSeason;
+            let phase = '';
+            
+            // En horizontal: estaciones OPUESTAS
+            if (tilt < -0.2) {
+                // Norte inclinado hacia Liora
+                phase = 'Norte hacia Liora → Verano Boreal';
+                northSeason = { text: '☀ VERANO', class: 'hot' };
+                centerSeason = { text: '🌤 Templado', class: 'mild' };
+                southSeason = { text: '❄ INVIERNO', class: 'cold' };
+            } else if (tilt > 0.2) {
+                // Sur inclinado hacia Liora
+                phase = 'Sur hacia Liora → Verano Austral';
+                northSeason = { text: '❄ INVIERNO', class: 'cold' };
+                centerSeason = { text: '🌤 Templado', class: 'mild' };
+                southSeason = { text: '☀ VERANO', class: 'hot' };
+            } else if (lightIntensity > 0.6) {
+                // Equinoccio cerca de Liora
+                phase = 'Equinoccio Luminoso → Todo el continente cálido';
+                northSeason = { text: '🌤 Primavera', class: 'mild' };
+                centerSeason = { text: '☀ Cálido', class: 'hot' };
+                southSeason = { text: '🌤 Primavera', class: 'mild' };
+            } else {
+                // Equinoccio cerca de Nocto
+                phase = 'Equinoccio Oscuro → Todo el continente frío';
+                northSeason = { text: '🌙 Otoño', class: 'cold' };
+                centerSeason = { text: '❄ Frío', class: 'cold' };
+                southSeason = { text: '🌙 Otoño', class: 'cold' };
+            }
+            
+            document.getElementById('infoHorizontal').textContent = `Fase: ${phase} | Norte y Sur tienen estaciones OPUESTAS`;
+            
+            const northEl = document.getElementById('northHorizontal');
+            const centerEl = document.getElementById('centerHorizontal');
+            const southEl = document.getElementById('southHorizontal');
+            
+            northEl.textContent = northSeason.text;
+            northEl.className = 'value ' + northSeason.class;
+            centerEl.textContent = centerSeason.text;
+            centerEl.className = 'value ' + centerSeason.class;
+            southEl.textContent = southSeason.text;
+            southEl.className = 'value ' + southSeason.class;
+        }
+
+        // Animación
+        function animate(model) {
+            if (!animations[model].playing) return;
+            
+            animations[model].angle += 0.02 * animations[model].speed;
+            
+            if (model === 'vertical') {
+                drawVertical();
+            } else {
+                drawHorizontal();
+            }
+            
+            animations[model].animationId = requestAnimationFrame(() => animate(model));
+        }
+
+        // Controles
+        function toggleAnimation(model) {
+            animations[model].playing = !animations[model].playing;
+            
+            const btn = event.target;
+            if (animations[model].playing) {
+                btn.textContent = '⏸ Pause';
+                btn.className = 'pause';
+                animate(model);
+            } else {
+                btn.textContent = '▶ Play';
+                btn.className = 'play';
+                cancelAnimationFrame(animations[model].animationId);
+            }
+        }
+
+        function resetAnimation(model) {
+            animations[model].angle = 0;
+            if (model === 'vertical') {
+                drawVertical();
+            } else {
+                drawHorizontal();
+            }
+        }
+
+        function updateSpeed(model) {
+            animations[model].speed = parseFloat(document.getElementById('speed' + model.charAt(0).toUpperCase() + model.slice(1)).value);
+        }
+
+        // Inicializar al cargar
+        window.onload = init;
+    </script>
+</body>
+</html>
